@@ -41,7 +41,7 @@ const ProductFormTabs: React.FC<ProductFormTabsProps> = () => {
             message.success('Product created successfully');
 
             // Redirect to product detail page
-            navigate(`/products/${product._id}`);
+            navigate(`/products/edit/${product._id}`);
         } catch (error) {
             message.error('Failed to save product details');
         } finally {

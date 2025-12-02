@@ -207,7 +207,7 @@ const BasicDetailsTab: React.FC<BasicDetailsTabProps> = ({
                             onClick={handleSave}
                             loading={saving}
                         >
-                            Save Basic Details
+                            Save Product
                         </Button>
                     </div>
                 </Card>
