@@ -769,7 +769,7 @@ const VariantsTab: React.FC<VariantsTabProps> = ({
                   onClone={handleVariantClone}
                   isProcessing={processingVariant === index}
                   isUnsaved={!variant._id}
-                  productName={productName}
+                  productName={productName || ""}
                   isCollapsed={expandedVariantIndex !== index}
                   onToggleCollapse={() => handleVariantToggle(index)}
                   requiredDifferentiators={differentiators}
