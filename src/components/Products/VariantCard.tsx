@@ -6,6 +6,10 @@ import {
   UploadOutlined,
 } from "@ant-design/icons";
 import {
+  ATTRIBUTE_FIELD_TYPES,
+  AttributeFieldType,
+} from "../../constants/attributeConfigs";
+import {
   closestCenter,
   DndContext,
   KeyboardSensor,
@@ -114,6 +118,8 @@ interface VariantCardProps {
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   onCheckDuplicate?: (variantData: any, variantIndex: number) => boolean;
+  requiredDifferentiators?: string[];
+  onFormDataChange?: (variantIndex: number, formData: any) => void;
 }
 
 const VariantCard: React.FC<VariantCardProps> = ({
@@ -127,6 +133,8 @@ const VariantCard: React.FC<VariantCardProps> = ({
   isCollapsed = true,
   onToggleCollapse,
   onCheckDuplicate,
+  requiredDifferentiators = [],
+  onFormDataChange,
 }) => {
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
@@ -134,9 +142,60 @@ const VariantCard: React.FC<VariantCardProps> = ({
   const [expandedGroup, setExpandedGroup] = useState<any>(null);
   const [images, setImages] = useState<string[]>(variant.images || []);
 
+  // Helper function to find field type key from label
+  const getFieldTypeFromLabel = (label: string): AttributeFieldType | null => {
+    const entry = Object.entries(ATTRIBUTE_FIELD_TYPES).find(
+      ([_, value]) => value === label
+    );
+    return entry ? (entry[0] as AttributeFieldType) : null;
+  };
+
+  // Helper function to get all existing differentiator labels in the variant
+  const getExistingDifferentiatorLabels = (): string[] => {
+    const attributeGroups = form.getFieldValue("attributeGroups") || [];
+    const existingLabels: string[] = [];
+    attributeGroups.forEach((group: any) => {
+      if (group.attributes) {
+        group.attributes.forEach((attr: any) => {
+          if (attr.isDifferentiator && attr.label) {
+            existingLabels.push(attr.label);
+          }
+        });
+      }
+    });
+    return existingLabels;
+  };
+
+  // Helper function to create attributes for missing required differentiators
+  const createMissingRequiredDifferentiatorAttributes = (): any[] => {
+    if (!requiredDifferentiators || requiredDifferentiators.length === 0) {
+      return [];
+    }
+    const existingLabels = getExistingDifferentiatorLabels();
+    const missingDifferentiators = requiredDifferentiators.filter(
+      (label) => !existingLabels.includes(label)
+    );
+    return missingDifferentiators
+      .map((label, index) => {
+        const fieldType = getFieldTypeFromLabel(label);
+        if (!fieldType) return null;
+        return {
+          id: `attr_${Date.now()}_${index}_${Math.random()}`,
+          fieldType: fieldType,
+          label: label,
+          value: "",
+          isDifferentiator: true,
+        };
+      })
+      .filter((attr) => attr !== null);
+  };
+
   // Initialize form with variant data (excluding images)
   React.useEffect(() => {
     if (variant) {
+      const variantId = variant._id || variant.id;
+      const wasInitialized = isInitializedRef.current;
+
       form.setFieldsValue({
         name: variant.name || "",
         currentPrice: variant.currentPrice || 0,
@@ -145,8 +204,71 @@ const VariantCard: React.FC<VariantCardProps> = ({
         attributeGroups: variant.attributeGroups || [],
       });
       setImages(variant.images || []);
+
+      // Mark as initialized after setting values
+      if (!wasInitialized) {
+        isInitializedRef.current = true;
+
+        // Send initial form data to parent (only once, debounced)
+        setTimeout(() => {
+          if (onFormDataChange) {
+            const formValues = form.getFieldsValue();
+            onFormDataChange(variantIndex, {
+              ...formValues,
+              images: variant.images || [],
+            });
+          }
+        }, 50);
+      }
     }
-  }, [variant, form]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [variant?._id || variant?.id]); // Only re-run if variant ID changes
+
+  // Use ref to track if we've initialized to prevent infinite loops
+  const isInitializedRef = React.useRef(false);
+  const formDataTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  // Debounced function to notify parent of form changes
+  const notifyFormDataChange = React.useCallback(() => {
+    if (!onFormDataChange) return;
+
+    // Clear any pending timeout
+    if (formDataTimeoutRef.current) {
+      clearTimeout(formDataTimeoutRef.current);
+    }
+
+    // Debounce the notification to prevent too many updates
+    formDataTimeoutRef.current = setTimeout(() => {
+      const formValues = form.getFieldsValue();
+      const formData = {
+        ...formValues,
+        images: images,
+      };
+      onFormDataChange(variantIndex, formData);
+    }, 100);
+  }, [form, images, variantIndex, onFormDataChange]);
+
+  // Also listen to form field changes (debounced)
+  const handleFormChange = React.useCallback(() => {
+    notifyFormDataChange();
+  }, [notifyFormDataChange]);
+
+  // Notify parent when images change (debounced)
+  React.useEffect(() => {
+    if (isInitializedRef.current) {
+      notifyFormDataChange();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [images]);
+
+  // Cleanup timeout on unmount
+  React.useEffect(() => {
+    return () => {
+      if (formDataTimeoutRef.current) {
+        clearTimeout(formDataTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -333,7 +455,12 @@ const VariantCard: React.FC<VariantCardProps> = ({
 
       {/* Full content when expanded */}
       {!isCollapsed && (
-        <Form form={form} layout="vertical" initialValues={variant}>
+        <Form
+          form={form}
+          layout="vertical"
+          initialValues={variant}
+          onValuesChange={handleFormChange}
+        >
           <Row gutter={16} align="top">
             <Col span={24}>
               <Form.Item
@@ -454,6 +581,21 @@ const VariantCard: React.FC<VariantCardProps> = ({
             </div>
           </div>
 
+          {/* Required Differentiators Info */}
+          {requiredDifferentiators && requiredDifferentiators.length > 0 && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+              <div className="text-sm text-blue-800 font-medium mb-1">
+                Required Differentiators:
+              </div>
+              <div className="text-xs text-blue-700">
+                {requiredDifferentiators.join(", ")}
+              </div>
+              <div className="text-xs text-blue-600 mt-1">
+                ⚠️ All of these differentiators must be present in this variant
+              </div>
+            </div>
+          )}
+
           {/* Attributes Section */}
           <div className="border border-gray-200 rounded-lg mb-4">
             <div className="mb-4">
@@ -517,6 +659,9 @@ const VariantCard: React.FC<VariantCardProps> = ({
                                       : groupName
                                   );
                                 }}
+                                requiredDifferentiators={
+                                  requiredDifferentiators
+                                }
                               />
                             )
                           )}
@@ -526,14 +671,18 @@ const VariantCard: React.FC<VariantCardProps> = ({
                             type="dashed"
                             icon={<PlusOutlined />}
                             onClick={() => {
+                              // Add missing required differentiators to the new group
+                              const missingAttributes =
+                                createMissingRequiredDifferentiatorAttributes();
                               const newGroup = {
                                 id: `group_${Date.now()}`,
                                 name: `Group ${groupFields.length + 1}`,
-                                attributes: [],
+                                attributes: missingAttributes,
                               };
                               addGroup(newGroup);
                               // Expand the newly added group
                               setExpandedGroup(groupFields.length);
+                              forceUpdate({});
                             }}
                           >
                             Add Group

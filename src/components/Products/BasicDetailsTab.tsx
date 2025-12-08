@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   Card,
   Button,
@@ -19,19 +19,25 @@ import type {
   ProductBrand,
 } from "../../types";
 import { ATTRIBUTE_FIELD_TYPES } from "../../constants/attributeConfigs";
+import VariantsTab from "./VariantsTab";
 
 const { TextArea } = Input;
 
 interface BasicDetailsTabProps {
   saving: boolean;
-  onBasicProductSave: (formData: any) => void;
+  onBasicProductSave: (formData: any, variants?: any[]) => void;
   initialValues?: any;
+  onDifferentiatorsChange?: (differentiators: string[]) => void;
+  onValidateVariants?: (
+    validateFn: () => Promise<{ isValid: boolean; errors: string[] }>
+  ) => void;
 }
 
 const BasicDetailsTab: React.FC<BasicDetailsTabProps> = ({
   saving,
   onBasicProductSave,
   initialValues,
+  onDifferentiatorsChange,
 }) => {
   const [form] = Form.useForm();
 
@@ -39,8 +45,24 @@ const BasicDetailsTab: React.FC<BasicDetailsTabProps> = ({
   const [loading, setLoading] = useState(false);
   const [dataLoaded, setDataLoaded] = useState(false);
   const [isDifferentiator, setisDifferentiator] = useState(false);
+  const [isSubmit, setisSubmit] = useState(false);
   const [differentiator, setDifferentiator] = useState<string[]>([]);
+  const [variantsData, setVariantsData] = useState<any[]>([]);
+  const validateVariantsFnRef = React.useRef<
+    (() => Promise<{ isValid: boolean; errors: string[] }>) | null
+  >(null);
   const [productTypes, setProductTypes] = useState<ProductType[]>([]);
+
+  const handleVariantsChange = useCallback((variants: any[]) => {
+    setVariantsData(variants);
+  }, []);
+
+  const handleValidateVariants = useCallback(
+    (validateFn: () => Promise<{ isValid: boolean; errors: string[] }>) => {
+      validateVariantsFnRef.current = validateFn;
+    },
+    []
+  );
   const [productTypeCategories, setProductTypeCategories] = useState<
     ProductTypeCategory[]
   >([]);
@@ -108,6 +130,9 @@ const BasicDetailsTab: React.FC<BasicDetailsTabProps> = ({
         // Set the selected product type first to enable category loading
         if (initialValues.productType) {
           setSelectedProductType(initialValues.productType);
+          setisDifferentiator(initialValues.isDifferentiator);
+          console.log(initialValues);
+          setDifferentiator(initialValues?.differentiator || []);
           // Load categories for the initial product type (without clearing form)
           await loadCategoriesForProductType(initialValues.productType);
         }
@@ -121,14 +146,38 @@ const BasicDetailsTab: React.FC<BasicDetailsTabProps> = ({
   }, [initialValues, form, dataLoaded, loadCategoriesForProductType]);
 
   const handleSave = async () => {
+    if (isDifferentiator && differentiator.length == 0) {
+      return;
+    }
     try {
+      setisSubmit(true);
       const formData = await form.validateFields();
-      onBasicProductSave(formData);
-    } catch (error) {
+
+      if (
+        variantsData &&
+        variantsData.length > 0 &&
+        validateVariantsFnRef.current
+      ) {
+        const validation = await validateVariantsFnRef.current();
+        if (!validation.isValid) {
+          // validation.errors.forEach((error: string) => {
+          //   message.error(error);
+          // });
+          message.error("Please complete all variant details before saving");
+          setisSubmit(false);
+          return;
+        }
+      }
+
+      // Pass variants data along with form data
+      onBasicProductSave(
+        { ...formData, isDifferentiator, differentiator },
+        variantsData
+      );
+    } catch (error: any) {
       // Form validation error - Ant Design will show the errors
     }
   };
-
   return (
     <div className="space-y-6">
       <Form
@@ -287,31 +336,53 @@ const BasicDetailsTab: React.FC<BasicDetailsTabProps> = ({
           {!!isDifferentiator && (
             <Form.List name={"differentiator"}>
               {(attributeFields, { add: addAttribute }) => (
-                <Select
-                  placeholder="Add attribute"
-                  size="small"
-                  onSelect={(e) => {
-                    console.log(e);
-                  }}
-                  style={{ width: "200px" }}
-                  value={differentiator}
-                  onChange={(e: string[]) => {
-                    console.log(e);
-                    setDifferentiator(e);
-                  }}
-                  mode="multiple"
-                  allowClear
-                >
-                  {Object.entries(ATTRIBUTE_FIELD_TYPES).map(([key, label]) => (
-                    <Select.Option key={key} value={label}>
-                      {label}
-                    </Select.Option>
-                  ))}
-                </Select>
+                <>
+                  <Select
+                    placeholder="Add attribute"
+                    size="small"
+                    style={{ width: "50%" }}
+                    value={differentiator}
+                    onChange={(e: string[]) => {
+                      setDifferentiator(e);
+                      // if (onDifferentiatorsChange) {
+                      //   onDifferentiatorsChange(e);
+                      // }
+                    }}
+                    mode="multiple"
+                    allowClear
+                  >
+                    {Object.entries(ATTRIBUTE_FIELD_TYPES).map(
+                      ([key, label]) => (
+                        <Select.Option key={key} value={label}>
+                          {label}
+                        </Select.Option>
+                      )
+                    )}
+                  </Select>
+
+                  {isDifferentiator &&
+                    differentiator?.length == 0 &&
+                    isSubmit && (
+                      <p className="text-[#ff4d4f]">
+                        {" "}
+                        Please Select Differentiator
+                      </p>
+                    )}
+                </>
               )}
             </Form.List>
           )}
-          <div className="flex justify-end">
+          {!initialValues?.productTypeCategory && (
+            <VariantsTab
+              productId={null}
+              productVariants={variantsData.length > 0 ? variantsData : [{}]}
+              onVariantsUpdate={() => {}}
+              differentiators={differentiator}
+              onVariantsChange={handleVariantsChange}
+              onValidateVariants={handleValidateVariants}
+            />
+          )}
+          <div className="flex justify-end mt-5">
             <Button
               type="primary"
               icon={<SaveOutlined />}

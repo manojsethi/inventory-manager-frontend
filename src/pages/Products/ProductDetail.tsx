@@ -8,9 +8,7 @@ import VariantsTab from "../../components/Products/VariantsTab";
 
 const { Title } = Typography;
 
-interface ProductDetailProps {
-  // This component will be used for viewing and editing existing products
-}
+interface ProductDetailProps {}
 
 const ProductDetail: React.FC<ProductDetailProps> = () => {
   const { id } = useParams<{ id: string }>();
@@ -18,7 +16,8 @@ const ProductDetail: React.FC<ProductDetailProps> = () => {
   const [loading, setLoading] = useState(true);
   const [product, setProduct] = useState<any>(null);
   const [variants, setVariants] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState("1"); // 1 = Basic Details, 2 = Variants
+  const [activeTab, setActiveTab] = useState("1");
+  const [differentiators, setDifferentiators] = useState<string[]>([]);
 
   const loadProduct = useCallback(async () => {
     try {
@@ -26,9 +25,14 @@ const ProductDetail: React.FC<ProductDetailProps> = () => {
       const productData = await productService.getById(id!);
       setProduct(productData);
 
-      // Load variants separately using the new API
       const variantsData = await productService.getProductVariants(id!);
       setVariants(variantsData || []);
+
+      if ((productData as any).differentiator) {
+        setDifferentiators((productData as any).differentiator);
+      } else if (productData.differentiators?.attributes) {
+        setDifferentiators(productData.differentiators.attributes);
+      }
     } catch (error) {
       message.error("Failed to load product");
       navigate("/products");
@@ -44,15 +48,22 @@ const ProductDetail: React.FC<ProductDetailProps> = () => {
     }
   }, [id, loadProduct]);
 
-  // Handle basic product save
   const handleBasicProductSave = async (formData: any) => {
     try {
       const updatedProduct = await productService.update(id!, formData);
       setProduct(updatedProduct);
+      if (formData.differentiator) {
+        setDifferentiators(formData.differentiator);
+      }
       message.success("Product updated successfully");
     } catch (error) {
       message.error("Failed to update product");
     }
+  };
+
+  const handleDifferentiatorsChange = (newDifferentiators: string[]) => {
+    setDifferentiators(newDifferentiators);
+    console.log(newDifferentiators);
   };
 
   if (loading) {
@@ -91,20 +102,22 @@ const ProductDetail: React.FC<ProductDetailProps> = () => {
       isActive: product.isActive,
       currentCost: product.currentCost,
       currentPrice: product.currentPrice,
+      differentiator:
+        (product as any)?.differentiator || product?.differentiators,
+      isDifferentiator: product?.isDifferentiator,
     };
   };
 
-  // Basic Details Tab Content - Memoized to prevent unnecessary re-renders
   const BasicDetailsTabContent = () => (
     <BasicDetailsTab
       saving={false}
       onBasicProductSave={handleBasicProductSave}
       initialValues={getFormInitialValues()}
-      key={product?._id} // Add key to force re-render when product changes
+      onDifferentiatorsChange={handleDifferentiatorsChange}
+      key={product?._id}
     />
   );
 
-  // Function to fetch variants by product ID
   const fetchVariantsById = async () => {
     if (!product._id) {
       message.error("Product ID is required to fetch variants");
@@ -121,12 +134,18 @@ const ProductDetail: React.FC<ProductDetailProps> = () => {
     }
   };
 
-  // Variants Tab Content
   const VariantsTabContent = () => (
     <VariantsTab
       productId={product._id}
       productVariants={variants}
       onVariantsUpdate={fetchVariantsById}
+      differentiators={
+        differentiators.length > 0
+          ? differentiators
+          : (product as any).differentiator ||
+            product?.differentiators?.attributes ||
+            []
+      }
     />
   );
 
@@ -144,7 +163,9 @@ const ProductDetail: React.FC<ProductDetailProps> = () => {
         </Button>
       </div>
 
-      <Tabs
+      <BasicDetailsTabContent />
+      <VariantsTabContent />
+      {/* <Tabs
         activeKey={activeTab}
         onChange={setActiveTab}
         items={[
@@ -159,7 +180,7 @@ const ProductDetail: React.FC<ProductDetailProps> = () => {
             children: <VariantsTabContent />,
           },
         ]}
-      />
+      /> */}
     </div>
   );
 };
