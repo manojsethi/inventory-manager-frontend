@@ -378,6 +378,7 @@ const BasicDetailsTab: React.FC<BasicDetailsTabProps> = ({
               productVariants={variantsData.length > 0 ? variantsData : [{}]}
               onVariantsUpdate={() => {}}
               differentiators={differentiator}
+              productName={form.getFieldValue("name")}
               onVariantsChange={handleVariantsChange}
               onValidateVariants={handleValidateVariants}
             />

@@ -46,6 +46,7 @@ interface VariantsTabProps {
   onValidateVariants?: (
     validateFn: () => Promise<{ isValid: boolean; errors: string[] }>
   ) => void;
+  productName: string;
 }
 
 const VariantsTab: React.FC<VariantsTabProps> = ({
@@ -55,6 +56,7 @@ const VariantsTab: React.FC<VariantsTabProps> = ({
   differentiators,
   onVariantsChange,
   onValidateVariants,
+  productName,
 }) => {
   const [processingVariant, setProcessingVariant] = useState<number | null>(
     null
@@ -767,6 +769,7 @@ const VariantsTab: React.FC<VariantsTabProps> = ({
                   onClone={handleVariantClone}
                   isProcessing={processingVariant === index}
                   isUnsaved={!variant._id}
+                  productName={productName}
                   isCollapsed={expandedVariantIndex !== index}
                   onToggleCollapse={() => handleVariantToggle(index)}
                   requiredDifferentiators={differentiators}

@@ -146,6 +146,7 @@ const ProductDetail: React.FC<ProductDetailProps> = () => {
             product?.differentiators?.attributes ||
             []
       }
+      productName={product.name}
     />
   );
 

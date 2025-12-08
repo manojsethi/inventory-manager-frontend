@@ -37,6 +37,7 @@ import {
   Space,
   Upload,
   Popconfirm,
+  Switch,
 } from "antd";
 import { DownOutlined, RightOutlined, EditOutlined } from "@ant-design/icons";
 import React, { useState } from "react";
@@ -120,6 +121,7 @@ interface VariantCardProps {
   onCheckDuplicate?: (variantData: any, variantIndex: number) => boolean;
   requiredDifferentiators?: string[];
   onFormDataChange?: (variantIndex: number, formData: any) => void;
+  productName: string;
 }
 
 const VariantCard: React.FC<VariantCardProps> = ({
@@ -135,6 +137,7 @@ const VariantCard: React.FC<VariantCardProps> = ({
   onCheckDuplicate,
   requiredDifferentiators = [],
   onFormDataChange,
+  productName,
 }) => {
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm();
@@ -461,6 +464,27 @@ const VariantCard: React.FC<VariantCardProps> = ({
           initialValues={variant}
           onValuesChange={handleFormChange}
         >
+          <Form.Item
+            name="isNameSameAsProduct"
+            label={
+              <span className="font-semibold">Is name same as product ?</span>
+            }
+            valuePropName="checked"
+          >
+            <Switch
+              onChange={(e: any) => {
+                form.setFieldsValue({
+                  isNameSameAsProduct: e,
+                  name: productName,
+                });
+              }}
+              defaultChecked={
+                form.getFieldValue("name")?.trim() === productName?.trim()
+              }
+              checkedChildren="Yes"
+              unCheckedChildren="No"
+            />
+          </Form.Item>
           <Row gutter={16} align="top">
             <Col span={24}>
               <Form.Item
