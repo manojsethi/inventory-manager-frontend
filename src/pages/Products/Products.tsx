@@ -28,6 +28,7 @@ import {
   productTypeService,
 } from "../../services";
 import type { Product, ProductBrand, ProductType } from "../../types";
+import CountUp from "../../components/UI/CountUp";
 
 const { Title } = Typography;
 const { Option } = Select;
@@ -246,7 +247,8 @@ const Products: React.FC = () => {
           <Card>
             <div className="text-center">
               <div className="text-2xl font-bold text-blue-600">
-                {products.length}
+                <CountUp to={products?.length} duration={1} />
+                {/* {products.length} */}
               </div>
               <div className="text-gray-600">Total Products</div>
             </div>
@@ -256,7 +258,11 @@ const Products: React.FC = () => {
           <Card>
             <div className="text-center">
               <div className="text-2xl font-bold text-green-600">
-                {products.filter((p) => p.isActive).length}
+                <CountUp
+                  to={products.filter((p) => p.isActive).length}
+                  duration={1}
+                />
+                {/* {products.filter((p) => p.isActive).length} */}
               </div>
               <div className="text-gray-600">Active Products</div>
             </div>
@@ -266,7 +272,13 @@ const Products: React.FC = () => {
           <Card>
             <div className="text-center">
               <div className="text-2xl font-bold text-purple-600">
-                {products.reduce((total, p) => total + p.variants.length, 0)}
+                <CountUp
+                  to={products.reduce(
+                    (total, p) => total + p.variants.length,
+                    0
+                  )}
+                  duration={1}
+                />
               </div>
               <div className="text-gray-600">Total Variants</div>
             </div>
@@ -276,7 +288,9 @@ const Products: React.FC = () => {
           <Card>
             <div className="text-center">
               <div className="text-2xl font-bold text-orange-600">
-                {productTypes.length}
+                <CountUp to={productTypes?.length} duration={1} />
+
+                {/* {productTypes.length} */}
               </div>
               <div className="text-gray-600">Product Types</div>
             </div>

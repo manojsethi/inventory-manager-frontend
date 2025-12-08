@@ -494,7 +494,11 @@ const VariantCard: React.FC<VariantCardProps> = ({
                   { required: true, message: "Please enter variant name" },
                 ]}
               >
-                <Input placeholder="Enter variant name" className="text-left" />
+                <Input
+                  disabled={form.getFieldValue("isNameSameAsProduct")}
+                  placeholder="Enter variant name"
+                  className="text-left"
+                />
               </Form.Item>
             </Col>
           </Row>
