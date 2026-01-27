@@ -147,6 +147,11 @@ const Sidebar: React.FC<SidebarProps> = ({ collapsed, onCollapse }) => {
                     label: 'Financial Reports',
                 },
             ],
+        },
+        {
+            key: '/orders',
+            icon: <FileTextOutlined />,
+            label: 'Orders Management',
         }
     ];
 

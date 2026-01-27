@@ -101,7 +101,10 @@ export const API_ENDPOINTS = {
         QUICK_SALE: '/api/sales/quick-sale',
         REPORTS: '/api/sales/reports',
     },
+    ORDERS: {
+        BASE: '/api/admin/orders',
 
+    },
     // Purchase Bills endpoints
     PURCHASE_BILLS: {
         BASE: '/api/purchase-bills',

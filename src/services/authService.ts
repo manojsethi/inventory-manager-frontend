@@ -9,6 +9,7 @@ import { axios } from '../utils';
 class AuthService {
     async login(credentials: LoginCredentials): Promise<LoginResponse> {
         const response = await axios.post(API_ENDPOINTS.AUTH.LOGIN, credentials);
+        console.log(response)
         return response.data;
     }
 

@@ -38,6 +38,7 @@ export interface Product {
     name: string;
     logo?: string;
   };
+  currentPrice:number;
   variants: ProductVariant[];
   defaultVariantIndex: number;
   differentiators?: {

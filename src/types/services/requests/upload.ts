@@ -9,5 +9,6 @@ export enum ImageType {
     PRODUCT = 'product',
     PRODUCT_VARIANTS = 'product_variants',
     PURCHASE_BILL = 'purchase_bill',
-    SALE_BILL = 'sale_bill'
+    SALE_BILL = 'sale_bill',
+    ORDER = 'order'
 }

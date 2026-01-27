@@ -342,13 +342,12 @@ const BasicDetailsTab: React.FC<BasicDetailsTabProps> = ({
                     size="small"
                     style={{ width: "50%" }}
                     value={differentiator}
-                    onChange={(e: string[]) => {
-                      setDifferentiator(e);
-                      // if (onDifferentiatorsChange) {
-                      //   onDifferentiatorsChange(e);
-                      // }
+                    onChange={(e: string[] | string | any) => {
+                      // setDifferentiator(e);
+                      setDifferentiator([e])
+                      
                     }}
-                    mode="multiple"
+                    // mode="multiple"
                     allowClear
                   >
                     {Object.entries(ATTRIBUTE_FIELD_TYPES).map(

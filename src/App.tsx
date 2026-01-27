@@ -20,6 +20,8 @@ import { SalesReports } from './pages/SalesReports';
 import ProtectedRoute from './components/ProtectedRoute';
 import MainLayout from './components/Layout/MainLayout';
 import './App.css';
+import Orders from './pages/Orders/Orders';
+import OrderDetails from './pages/Orders/OrderDetails';
 
 function App() {
   const { isAuthenticated, loading } = useAuth();
@@ -243,6 +245,26 @@ function App() {
               </MainLayout>
             </ProtectedRoute>
           }
+        />
+        <Route
+        path='/orders'
+        element={
+          <ProtectedRoute>
+            <MainLayout>
+              <Orders/>
+            </MainLayout>
+          </ProtectedRoute>
+        }
+        />
+ <Route
+        path='/order/:id'
+        element={
+          <ProtectedRoute>
+            <MainLayout>
+              <OrderDetails/>
+            </MainLayout>
+          </ProtectedRoute>
+        }
         />
 
         {/* Catch all route - redirect to appropriate page */}
